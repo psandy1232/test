@@ -78,8 +78,8 @@
   var HAS_POINTER = (typeof window.PointerEvent !== 'undefined');
   var AudioCtxCls = window.AudioContext || window.webkitAudioContext || null;
 
-  var MQ_DESKTOP = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
-  var MQ_TABLET  = window.matchMedia ? window.matchMedia('(min-width: 600px) and (max-width: 899px)') : null;
+  var MQ_DESKTOP = window.matchMedia ? window.matchMedia("(min-width: 768px)") : null;
+  var MQ_TABLET  = window.matchMedia ? window.matchMedia("(min-width: 570px) and (max-width: 767px)") : null;
 
   function getBP() {
     if (MQ_DESKTOP && MQ_DESKTOP.matches) return 'desktop';

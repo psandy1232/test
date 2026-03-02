@@ -1,7 +1,14 @@
 /* ============================================================
    PODCAST AUDIO PLAYER  — Complete Stylesheet
-   Three breakpoints: desktop ≥900px | tablet 600-899px | mobile <600px
-   No inline styles. WCAG 2.1 AA accessible. Cross-browser.
+
+   Breakpoints (matching Figma spec):
+     XXS  <570px        mobile stacked 16:9, big play btn first
+     SM   570–767px     stacked 16:9, overlay controls ALWAYS visible
+     MD   768–1079px    two-column horizontal, 260px image, desktop bar
+     LG   1080–1399px   two-column horizontal, 320px image, desktop bar
+     XL   ≥1400px       two-column horizontal, 380px image, desktop bar
+
+   No inline styles. WCAG 2.1 AA accessible. Cross-browser ES5.
    ============================================================ */
 
 :root {
@@ -78,7 +85,7 @@ body {
 .ep-people-label { font-size: 0.8rem; font-weight: 600; }
 .ep-people-names { font-size: 0.82rem; color: var(--txt-meta); }
 
-/* Desktop player bar slot — hidden until >=900px */
+/* Desktop player bar slot — hidden until MD (768px+) */
 .ep-desktop-slot { display: none; }
 
 /* ── Transcript ── */
@@ -101,7 +108,6 @@ body {
 .ep-transcript-btn:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 2px; }
 .ep-transcript-btn svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
 
-/* Panel — hidden=none, is-open slides it open */
 .ep-transcript-panel[hidden]  { display: none; }
 .ep-transcript-panel          { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
 .ep-transcript-panel.is-open  { max-height: 430px; overflow-y: auto; }
@@ -124,8 +130,6 @@ body {
 /* ============================================================
    IMAGE COLUMN
    position:relative anchors every absolute child.
-   Height is set EXPLICITLY per breakpoint — critical for
-   absolutely-positioned spectrum/controls to have real px size.
    ============================================================ */
 .ep-image-col {
   position: relative;
@@ -157,7 +161,7 @@ body {
 }
 
 /* ============================================================
-   SPECTRUM LAYER  z-index:2 (above overlay, below controls z:6)
+   SPECTRUM LAYER  z-index:2
    ============================================================ */
 .ep-spectrum {
   position: absolute;
@@ -166,11 +170,7 @@ body {
   pointer-events: none;
 }
 
-/* ── DOTS  — green, shown when paused AFTER first play ──────
-   Invisible on page load.
-   JS adds .ep-dots--on  to show  (opacity:1)
-   JS adds .ep-dots--off to hide  (opacity:0)
-*/
+/* ── DOTS — green, shown when paused after first play ── */
 .ep-dots {
   position: absolute;
   top: 50%;
@@ -183,8 +183,8 @@ body {
   transition: opacity var(--tr-mid);
   pointer-events: none;
 }
-/* Lift dots above the controls bar on tablet + mobile */
-.ep-image-col.has-overlay-ctrls .ep-dots { top: 40%; }
+/* Lift dots above the overlay controls bar */
+.ep-image-col.has-overlay-ctrls .ep-dots { top: 38%; }
 
 .ep-dots.ep-dots--on  { opacity: 1; }
 .ep-dots.ep-dots--off { opacity: 0; }
@@ -192,28 +192,18 @@ body {
 .ep-dot {
   width: 7px; height: 7px;
   border-radius: 50%;
-  background: var(--green);   /* GREEN dots as per spec */
+  background: var(--green);
   flex-shrink: 0;
 }
 
-/* ── BARS  — grow from CENTER outward (up AND down) ─────────
-
-   TECHNIQUE:
-   * .ep-bar has height:100% of the .ep-bars container.
-   * transform-origin:50% 50%  →  scaleY expands symmetrically
-     upward AND downward from the bar's vertical midpoint.
-   * CSS @keyframes bar-pulse drives idle animation via scaleY.
-   * When JS has real frequency data it sets style.transform =
-     "scaleY(n)" directly (class .ep-bars--js disables CSS anim).
-   * We NEVER touch style.height — only style.transform.
-*/
+/* ── BARS — grow from CENTER via scaleY, transform-origin:50% 50% ── */
 .ep-bars {
   position: absolute;
   left: 0; right: 0;
   top: 18%;
   height: 50%;
   display: flex;
-  align-items: center;      /* centers bars vertically in container */
+  align-items: center;
   justify-content: center;
   gap: 4px;
   padding: 0 12%;
@@ -228,21 +218,15 @@ body {
   flex: 1;
   max-width: 10px;
   min-width: 3px;
-  height: 100%;             /* fills container height — JS must NOT change this */
+  height: 100%;
   background: var(--green);
   border-radius: 3px;
-
-  /* Start collapsed at midpoint */
   transform: scaleY(0.06);
-  transform-origin: 50% 50%; /* center → grows equally up AND down */
+  transform-origin: 50% 50%;
   will-change: transform;
-
-  /* CSS idle animation (negative delays → bars appear mid-animation
-     immediately, no all-at-once pop from bottom) */
   animation: bar-pulse 1.7s ease-in-out infinite;
 }
 
-/* Symmetric bell-curve stagger so outer bars are shorter */
 .ep-bar:nth-child(1)  { animation-delay: -0.00s; }
 .ep-bar:nth-child(2)  { animation-delay: -0.17s; }
 .ep-bar:nth-child(3)  { animation-delay: -0.34s; }
@@ -256,33 +240,27 @@ body {
 .ep-bar:nth-child(11) { animation-delay: -0.17s; }
 .ep-bar:nth-child(12) { animation-delay: -0.00s; }
 
-/* scaleY from center — bar grows BOTH up and down from midpoint */
 @keyframes bar-pulse {
   0%,  100% { transform: scaleY(0.06); }
   50%        { transform: scaleY(0.90); }
 }
 
-/* Class added by JS when frequency analyser is active.
-   Disables CSS animation so JS-driven transforms are clean. */
+/* JS-driven real audio — disable CSS animation */
 .ep-bars.ep-bars--js .ep-bar {
   animation: none;
   transition: none;
 }
 
 /* ============================================================
-   MOBILE BIG PLAY BUTTON
-   Base: display:none.
-   JS adds .ep-mobplay--on on mobile page load.
-   On first press: permanently hidden (JS removes class + sets
-   display:none, never shows again — controls take over).
+   MOBILE BIG PLAY BUTTON  (XXS only — <570px)
    ============================================================ */
 .ep-mobplay {
   display: none;
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  width: 64px; height: 64px;
-  background: rgba(255,255,255,0.90);
+  width: 56px; height: 56px;
+  background: rgba(255,255,255,0.88);
   border: none;
   border-radius: 50%;
   cursor: pointer;
@@ -294,13 +272,14 @@ body {
 .ep-mobplay.ep-mobplay--on { display: flex; }
 .ep-mobplay:hover           { background: #fff; transform: translate(-50%,-50%) scale(1.07); }
 .ep-mobplay:focus-visible   { outline: 3px solid var(--green); outline-offset: 3px; }
-.ep-mobplay svg             { width: 28px; height: 28px; fill: #111; margin-left: 4px; }
+.ep-mobplay svg             { width: 24px; height: 24px; fill: #111; margin-left: 3px; }
 
 /* ============================================================
-   OVERLAY CONTROLS  (tablet always visible; mobile after press)
-   Base: display:none.
-   Tablet: media query overrides to display:flex always.
-   Mobile: JS adds .ep-controls--on after first play (permanent).
+   OVERLAY CONTROLS
+   Base state: hidden (display:none).
+   SM (570–767px): always visible via CSS media query.
+   XXS (<570px): JS adds .ep-controls--on permanently after first play.
+   MD+ (≥768px): never shown (desktop bar in meta instead).
    ============================================================ */
 .ep-controls {
   position: absolute;
@@ -309,22 +288,20 @@ body {
   padding: 0.45rem 0.85rem 0.65rem;
   display: none;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.24rem;
   background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, transparent 100%);
 }
-/* Permanently shown on mobile after first play */
 .ep-controls.ep-controls--on { display: flex; }
 
 /* ── Progress row ── */
 .ep-prog-row { display: flex; align-items: center; gap: 0.4rem; }
 
-/* Clickable time labels — toggle elapsed/remaining */
 .ep-time {
   font-family: var(--mono);
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   color: var(--txt-white);
   white-space: nowrap;
-  min-width: 30px;
+  min-width: 28px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -338,9 +315,8 @@ body {
 .ep-time--right        { text-align: right; }
 .ep-time:focus-visible { outline: 1px solid var(--purple); outline-offset: 2px; border-radius: 2px; }
 
-/* Progress track */
 .ep-prog-wrap {
-  flex: 1; height: 22px;
+  flex: 1; height: 20px;
   position: relative;
   display: flex;
   align-items: center;
@@ -355,7 +331,6 @@ body {
 .ep-prog-wrap:hover .ep-prog-track,
 .ep-prog-wrap.is-dragging .ep-prog-track { height: 5px; }
 
-/* Purple fill */
 .ep-prog-fill {
   position: absolute; top: 0; left: 0;
   height: 100%; width: 0;
@@ -363,10 +338,9 @@ body {
   border-radius: var(--r-pill);
   pointer-events: none;
 }
-/* Purple thumb */
 .ep-prog-thumb {
   position: absolute; top: 50%; left: 0;
-  width: 14px; height: 14px;
+  width: 13px; height: 13px;
   background: var(--purple);
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -379,16 +353,15 @@ body {
 .ep-prog-wrap:hover .ep-prog-thumb,
 .ep-prog-wrap.is-dragging .ep-prog-thumb { opacity: 1; }
 
-/* Hover tooltip — time at cursor */
 .ep-prog-tip {
   position: absolute;
   bottom: calc(100% + 10px);
   transform: translateX(-50%);
   background: var(--bg-tooltip);
   color: var(--txt-white);
-  font-family: var(--mono); font-size: 0.64rem;
+  font-family: var(--mono); font-size: 0.62rem;
   padding: 3px 7px;
-  border-radius: 5px;
+  border-radius: 4px;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -404,7 +377,6 @@ body {
 }
 .ep-prog-wrap:hover .ep-prog-tip { opacity: 1; }
 
-/* Invisible range overlay */
 .ep-prog-input {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   width: 100%; height: 100%;
@@ -415,7 +387,6 @@ body {
 /* ── Button row ── */
 .ep-btn-row { display: flex; align-items: center; gap: 0.28rem; }
 
-/* Generic button */
 .ep-btn {
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent; border: none; color: var(--txt-white);
@@ -439,7 +410,7 @@ body {
 .ep-spacer { flex: 1; min-width: 2px; }
 
 /* ============================================================
-   VOLUME GROUP — vertical panel pops up on hover
+   VOLUME GROUP
    ============================================================ */
 .ep-vol-group { position: relative; display: inline-flex; align-items: center; }
 .ep-btn-mute     { width: 28px; height: 28px; border-radius: 50%; color: var(--txt-dim); }
@@ -539,12 +510,11 @@ body {
 .ep-speed-opt:focus-visible { background: var(--bg-btn-hover); color: #fff; outline: none; }
 .ep-speed-opt.is-active      { color: var(--green); font-weight: 600; }
 
-/* Spectrum icon button (decorative, desktop bar) */
 .ep-btn-spec     { width: 26px; height: 26px; border-radius: 4px; color: var(--txt-dim); }
 .ep-btn-spec svg { width: 16px; height: 16px; }
 
 /* ============================================================
-   DESKTOP PLAYER BAR
+   DESKTOP PLAYER BAR (in .ep-desktop-slot, MD+)
    ============================================================ */
 .ep-dbar {
   display: flex; align-items: center; gap: 0.45rem;
@@ -570,7 +540,7 @@ body {
 .ep-dtime-sep { font-family: var(--mono); font-size: 0.68rem; color: var(--txt-dim); flex-shrink: 0; }
 
 /* ============================================================
-   ERROR  /  UTILITIES
+   ERROR / UTILITIES
    ============================================================ */
 .ep-error {
   display: flex; align-items: center; gap: 0.45rem;
@@ -587,15 +557,144 @@ body {
 }
 
 /* ============================================================
-   DESKTOP  >= 900px
+   XXS + XS — BASE (mobile-first)  <570px
+   Stacked layout. Image is 16:9 (padding-top trick).
+   Mobile big play button on first load.
+   Controls shown permanently via JS after first play.
    ============================================================ */
-@media (min-width: 900px) {
-  .episode { display: flex; flex-direction: row; align-items: stretch; min-height: 300px; }
+.episode {
+  display: flex;
+  flex-direction: column;
+}
+.ep-image-col {
+  width: 100%;
+  /* 16:9 aspect ratio using padding-top trick */
+  padding-top: 56.25%;
+  height: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.ep-meta {
+  padding: 1rem 1rem 1.25rem;
+}
+.ep-title { font-size: 0.98rem; }
+.ep-desktop-slot { display: none; }
+/* No volume panel on small screens */
+.ep-vol-panel { display: none !important; }
+
+/* Very smallest screens */
+@media (max-width: 374px) {
+  .ep-title { font-size: 0.9rem; }
+  .ep-btn-speed { display: none; }
+}
+
+/* ============================================================
+   SM  570px–767px
+   STILL stacked (image on top, meta below).
+   KEY DIFFERENCE from XXS: overlay controls are ALWAYS visible,
+   no mobile play button ever shown.
+   ============================================================ */
+@media (min-width: 570px) and (max-width: 767px) {
+  .episode { flex-direction: column; }
+
   .ep-image-col {
-    width: 380px; min-height: 300px;
+    width: 100%;
+    /* Keep 16:9 */
+    padding-top: 56.25%;
+    height: 0;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+
+  /* Controls ALWAYS visible — override default display:none */
+  .ep-image-col .ep-controls { display: flex !important; }
+
+  /* Never show the mobile play button on SM */
+  .ep-image-col .ep-mobplay { display: none !important; }
+
+  .ep-desktop-slot { display: none; }
+  .ep-meta  { padding: 1.1rem 1.2rem 1.25rem; }
+  .ep-title { font-size: 1rem; }
+  .ep-vol-panel { display: none !important; }
+}
+
+/* ============================================================
+   MD  768px–1079px
+   Two-column horizontal. 260px image col.
+   Desktop bar in meta. No overlay controls. No mobile play btn.
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 1079px) {
+  .episode {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 260px;
+  }
+
+  .ep-image-col {
+    width: 260px;
+    min-height: 260px;
+    /* Reset 16:9 padding trick */
+    padding-top: 0;
+    height: auto;
     border-radius: var(--r-card) 0 0 var(--r-card);
   }
-  /* Never show overlay controls or mobile play btn on desktop */
+
+  /* No overlay controls on desktop breakpoints */
+  .ep-image-col .ep-controls { display: none !important; }
+  .ep-image-col .ep-mobplay  { display: none !important; }
+
+  .ep-desktop-slot { display: block; }
+  .ep-meta  { flex: 1; padding: 1.4rem 1.5rem 1.3rem; min-width: 0; }
+  .ep-title { font-size: 1.05rem; }
+}
+
+/* ============================================================
+   LG  1080px–1399px
+   Two-column horizontal. 320px image col.
+   ============================================================ */
+@media (min-width: 1080px) and (max-width: 1399px) {
+  .episode {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 280px;
+  }
+
+  .ep-image-col {
+    width: 320px;
+    min-height: 280px;
+    padding-top: 0;
+    height: auto;
+    border-radius: var(--r-card) 0 0 var(--r-card);
+  }
+
+  .ep-image-col .ep-controls { display: none !important; }
+  .ep-image-col .ep-mobplay  { display: none !important; }
+
+  .ep-desktop-slot { display: block; }
+  .ep-meta  { flex: 1; padding: 1.6rem 1.65rem 1.45rem; min-width: 0; }
+  .ep-title { font-size: 1.12rem; }
+}
+
+/* ============================================================
+   XL  ≥1400px
+   Two-column horizontal. 380px image col.
+   ============================================================ */
+@media (min-width: 1400px) {
+  .episode {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 300px;
+  }
+
+  .ep-image-col {
+    width: 380px;
+    min-height: 300px;
+    padding-top: 0;
+    height: auto;
+    border-radius: var(--r-card) 0 0 var(--r-card);
+  }
+
   .ep-image-col .ep-controls { display: none !important; }
   .ep-image-col .ep-mobplay  { display: none !important; }
 
@@ -603,38 +702,3 @@ body {
   .ep-meta  { flex: 1; padding: 1.75rem 1.75rem 1.5rem; min-width: 0; }
   .ep-title { font-size: 1.2rem; }
 }
-
-/* ============================================================
-   TABLET  600px-899px
-   ============================================================ */
-@media (min-width: 600px) and (max-width: 899px) {
-  .episode { display: flex; flex-direction: row; align-items: stretch; min-height: 240px; }
-  .ep-image-col { width: 280px; min-height: 240px; border-radius: var(--r-card) 0 0 var(--r-card); }
-
-  /* Controls always visible on tablet — override base display:none */
-  .ep-image-col .ep-controls { display: flex !important; }
-  .ep-image-col .ep-mobplay  { display: none  !important; }
-
-  .ep-desktop-slot { display: none; }
-  .ep-meta  { flex: 1; padding: 1.1rem 1.2rem 1.1rem 1rem; min-width: 0; }
-  .ep-title { font-size: 1rem; }
-
-  .ep-vol-panel { display: none !important; }
-}
-
-/* ============================================================
-   MOBILE  < 600px
-   ============================================================ */
-@media (max-width: 599px) {
-  .episode { display: flex; flex-direction: column; }
-  .ep-image-col {
-    width: 100%; height: 220px;   /* explicit px — absolute children require this */
-    border-radius: var(--r-card) var(--r-card) 0 0;
-  }
-  .ep-desktop-slot { display: none; }
-  .ep-meta  { padding: 1rem 1rem 1.25rem; }
-  .ep-title { font-size: 0.98rem; }
-  .ep-vol-panel { display: none !important; }
-}
-
-@media (max-width: 379px) { .ep-btn-speed { display: none; } }
