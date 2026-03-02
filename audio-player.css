@@ -1,0 +1,640 @@
+/* ============================================================
+   PODCAST AUDIO PLAYER  — Complete Stylesheet
+   Three breakpoints: desktop ≥900px | tablet 600-899px | mobile <600px
+   No inline styles. WCAG 2.1 AA accessible. Cross-browser.
+   ============================================================ */
+
+:root {
+  --purple:        #604BAD;
+  --purple-glow:   rgba(96, 75, 173, 0.30);
+  --green:         #00e676;
+  --bg-page:       #f0f0f0;
+  --bg-card:       #ffffff;
+  --bg-image:      #0d0d0d;
+  --bg-btn:        rgba(255,255,255,0.13);
+  --bg-btn-hover:  rgba(255,255,255,0.24);
+  --bg-track:      rgba(255,255,255,0.22);
+  --bg-tooltip:    rgba(10,10,10,0.92);
+  --bg-vol-panel:  #181818;
+  --txt-page:      #111111;
+  --txt-meta:      #555555;
+  --txt-muted:     #888888;
+  --txt-white:     #ffffff;
+  --txt-dim:       #aaaaaa;
+  --txt-link:      #1a6fc4;
+  --border-card:   #e0e0e0;
+  --border-panel:  rgba(255,255,255,0.10);
+  --font:          'Inter', sans-serif;
+  --mono:          'DM Mono', monospace;
+  --r-card:        12px;
+  --r-pill:        100px;
+  --r-btn:         6px;
+  --tr:            0.15s ease;
+  --tr-mid:        0.25s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg-page);
+  color: var(--txt-page);
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+  line-height: 1.5;
+}
+
+.page-wrapper {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* ============================================================
+   EPISODE CARD
+   ============================================================ */
+.episode {
+  background: var(--bg-card);
+  border-radius: var(--r-card);
+  border: 1px solid var(--border-card);
+  overflow: hidden;
+}
+
+/* ============================================================
+   META COLUMN
+   ============================================================ */
+.ep-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.ep-date  { font-family: var(--mono); font-size: 0.78rem; color: var(--txt-muted); letter-spacing: 0.02em; }
+.ep-title { font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
+.ep-desc  { font-size: 0.85rem; color: var(--txt-meta); line-height: 1.6; }
+.ep-people       { display: flex; flex-direction: column; gap: 0.1rem; }
+.ep-people-label { font-size: 0.8rem; font-weight: 600; }
+.ep-people-names { font-size: 0.82rem; color: var(--txt-meta); }
+
+/* Desktop player bar slot — hidden until >=900px */
+.ep-desktop-slot { display: none; }
+
+/* ── Transcript ── */
+.ep-transcript-wrap { display: flex; flex-direction: column; }
+
+.ep-transcript-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--txt-link);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: color var(--tr);
+}
+.ep-transcript-btn:hover { color: #0c4a9b; }
+.ep-transcript-btn:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 2px; }
+.ep-transcript-btn svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
+
+/* Panel — hidden=none, is-open slides it open */
+.ep-transcript-panel[hidden]  { display: none; }
+.ep-transcript-panel          { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+.ep-transcript-panel.is-open  { max-height: 430px; overflow-y: auto; }
+
+.ep-transcript-body {
+  margin-top: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: #fafafa;
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--txt-meta);
+}
+.ep-transcript-body strong { color: var(--txt-page); }
+
+/* ============================================================
+   IMAGE COLUMN
+   position:relative anchors every absolute child.
+   Height is set EXPLICITLY per breakpoint — critical for
+   absolutely-positioned spectrum/controls to have real px size.
+   ============================================================ */
+.ep-image-col {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-image);
+  flex-shrink: 0;
+}
+
+.ep-thumb {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 0;
+}
+
+.ep-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0,0,0,0.05) 0%,
+    rgba(0,0,0,0.40) 55%,
+    rgba(0,0,0,0.88) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ============================================================
+   SPECTRUM LAYER  z-index:2 (above overlay, below controls z:6)
+   ============================================================ */
+.ep-spectrum {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ── DOTS  — green, shown when paused AFTER first play ──────
+   Invisible on page load.
+   JS adds .ep-dots--on  to show  (opacity:1)
+   JS adds .ep-dots--off to hide  (opacity:0)
+*/
+.ep-dots {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity var(--tr-mid);
+  pointer-events: none;
+}
+/* Lift dots above the controls bar on tablet + mobile */
+.ep-image-col.has-overlay-ctrls .ep-dots { top: 40%; }
+
+.ep-dots.ep-dots--on  { opacity: 1; }
+.ep-dots.ep-dots--off { opacity: 0; }
+
+.ep-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);   /* GREEN dots as per spec */
+  flex-shrink: 0;
+}
+
+/* ── BARS  — grow from CENTER outward (up AND down) ─────────
+
+   TECHNIQUE:
+   * .ep-bar has height:100% of the .ep-bars container.
+   * transform-origin:50% 50%  →  scaleY expands symmetrically
+     upward AND downward from the bar's vertical midpoint.
+   * CSS @keyframes bar-pulse drives idle animation via scaleY.
+   * When JS has real frequency data it sets style.transform =
+     "scaleY(n)" directly (class .ep-bars--js disables CSS anim).
+   * We NEVER touch style.height — only style.transform.
+*/
+.ep-bars {
+  position: absolute;
+  left: 0; right: 0;
+  top: 18%;
+  height: 50%;
+  display: flex;
+  align-items: center;      /* centers bars vertically in container */
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12%;
+  opacity: 0;
+  transition: opacity var(--tr-mid);
+  pointer-events: none;
+}
+.ep-bars.ep-bars--on  { opacity: 1; }
+.ep-bars.ep-bars--off { opacity: 0; }
+
+.ep-bar {
+  flex: 1;
+  max-width: 10px;
+  min-width: 3px;
+  height: 100%;             /* fills container height — JS must NOT change this */
+  background: var(--green);
+  border-radius: 3px;
+
+  /* Start collapsed at midpoint */
+  transform: scaleY(0.06);
+  transform-origin: 50% 50%; /* center → grows equally up AND down */
+  will-change: transform;
+
+  /* CSS idle animation (negative delays → bars appear mid-animation
+     immediately, no all-at-once pop from bottom) */
+  animation: bar-pulse 1.7s ease-in-out infinite;
+}
+
+/* Symmetric bell-curve stagger so outer bars are shorter */
+.ep-bar:nth-child(1)  { animation-delay: -0.00s; }
+.ep-bar:nth-child(2)  { animation-delay: -0.17s; }
+.ep-bar:nth-child(3)  { animation-delay: -0.34s; }
+.ep-bar:nth-child(4)  { animation-delay: -0.51s; }
+.ep-bar:nth-child(5)  { animation-delay: -0.68s; }
+.ep-bar:nth-child(6)  { animation-delay: -0.85s; }
+.ep-bar:nth-child(7)  { animation-delay: -0.85s; }
+.ep-bar:nth-child(8)  { animation-delay: -0.68s; }
+.ep-bar:nth-child(9)  { animation-delay: -0.51s; }
+.ep-bar:nth-child(10) { animation-delay: -0.34s; }
+.ep-bar:nth-child(11) { animation-delay: -0.17s; }
+.ep-bar:nth-child(12) { animation-delay: -0.00s; }
+
+/* scaleY from center — bar grows BOTH up and down from midpoint */
+@keyframes bar-pulse {
+  0%,  100% { transform: scaleY(0.06); }
+  50%        { transform: scaleY(0.90); }
+}
+
+/* Class added by JS when frequency analyser is active.
+   Disables CSS animation so JS-driven transforms are clean. */
+.ep-bars.ep-bars--js .ep-bar {
+  animation: none;
+  transition: none;
+}
+
+/* ============================================================
+   MOBILE BIG PLAY BUTTON
+   Base: display:none.
+   JS adds .ep-mobplay--on on mobile page load.
+   On first press: permanently hidden (JS removes class + sets
+   display:none, never shows again — controls take over).
+   ============================================================ */
+.ep-mobplay {
+  display: none;
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px; height: 64px;
+  background: rgba(255,255,255,0.90);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  z-index: 7;
+  transition: background var(--tr), transform var(--tr);
+}
+.ep-mobplay.ep-mobplay--on { display: flex; }
+.ep-mobplay:hover           { background: #fff; transform: translate(-50%,-50%) scale(1.07); }
+.ep-mobplay:focus-visible   { outline: 3px solid var(--green); outline-offset: 3px; }
+.ep-mobplay svg             { width: 28px; height: 28px; fill: #111; margin-left: 4px; }
+
+/* ============================================================
+   OVERLAY CONTROLS  (tablet always visible; mobile after press)
+   Base: display:none.
+   Tablet: media query overrides to display:flex always.
+   Mobile: JS adds .ep-controls--on after first play (permanent).
+   ============================================================ */
+.ep-controls {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 6;
+  padding: 0.45rem 0.85rem 0.65rem;
+  display: none;
+  flex-direction: column;
+  gap: 0.28rem;
+  background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, transparent 100%);
+}
+/* Permanently shown on mobile after first play */
+.ep-controls.ep-controls--on { display: flex; }
+
+/* ── Progress row ── */
+.ep-prog-row { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Clickable time labels — toggle elapsed/remaining */
+.ep-time {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--txt-white);
+  white-space: nowrap;
+  min-width: 30px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 0;
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity var(--tr);
+}
+.ep-time:hover         { opacity: 0.7; }
+.ep-time--right        { text-align: right; }
+.ep-time:focus-visible { outline: 1px solid var(--purple); outline-offset: 2px; border-radius: 2px; }
+
+/* Progress track */
+.ep-prog-wrap {
+  flex: 1; height: 22px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.ep-prog-track {
+  position: relative; width: 100%; height: 3px;
+  background: var(--bg-track);
+  border-radius: var(--r-pill);
+  transition: height var(--tr);
+}
+.ep-prog-wrap:hover .ep-prog-track,
+.ep-prog-wrap.is-dragging .ep-prog-track { height: 5px; }
+
+/* Purple fill */
+.ep-prog-fill {
+  position: absolute; top: 0; left: 0;
+  height: 100%; width: 0;
+  background: var(--purple);
+  border-radius: var(--r-pill);
+  pointer-events: none;
+}
+/* Purple thumb */
+.ep-prog-thumb {
+  position: absolute; top: 50%; left: 0;
+  width: 14px; height: 14px;
+  background: var(--purple);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--tr);
+  box-shadow: 0 0 0 3px var(--purple-glow);
+  z-index: 2;
+}
+.ep-prog-wrap:hover .ep-prog-thumb,
+.ep-prog-wrap.is-dragging .ep-prog-thumb { opacity: 1; }
+
+/* Hover tooltip — time at cursor */
+.ep-prog-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  background: var(--bg-tooltip);
+  color: var(--txt-white);
+  font-family: var(--mono); font-size: 0.64rem;
+  padding: 3px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+  z-index: 10;
+}
+.ep-prog-tip::after {
+  content: '';
+  position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-top-color: var(--bg-tooltip);
+}
+.ep-prog-wrap:hover .ep-prog-tip { opacity: 1; }
+
+/* Invisible range overlay */
+.ep-prog-input {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; margin: 0;
+  -webkit-appearance: none; z-index: 3;
+}
+
+/* ── Button row ── */
+.ep-btn-row { display: flex; align-items: center; gap: 0.28rem; }
+
+/* Generic button */
+.ep-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--txt-white);
+  cursor: pointer; border-radius: var(--r-btn); padding: 0; flex-shrink: 0;
+  -webkit-user-select: none; user-select: none;
+  transition: color var(--tr), background var(--tr), transform var(--tr);
+}
+.ep-btn:hover:not(:disabled)  { background: var(--bg-btn-hover); }
+.ep-btn:active:not(:disabled) { transform: scale(0.88); }
+.ep-btn:focus-visible          { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ep-btn:disabled               { opacity: 0.35; cursor: not-allowed; }
+.ep-btn svg                    { fill: currentColor; display: block; }
+
+.ep-btn-play { width: 38px; height: 38px; border-radius: 50%; background: var(--bg-btn); }
+.ep-btn-play:hover:not(:disabled) { background: var(--bg-btn-hover); }
+.ep-btn-play svg { width: 20px; height: 20px; }
+
+.ep-btn-skip { width: 32px; height: 32px; border-radius: 50%; color: var(--txt-dim); }
+.ep-btn-skip svg { width: 22px; height: 22px; }
+
+.ep-spacer { flex: 1; min-width: 2px; }
+
+/* ============================================================
+   VOLUME GROUP — vertical panel pops up on hover
+   ============================================================ */
+.ep-vol-group { position: relative; display: inline-flex; align-items: center; }
+.ep-btn-mute     { width: 28px; height: 28px; border-radius: 50%; color: var(--txt-dim); }
+.ep-btn-mute svg { width: 17px; height: 17px; }
+
+.ep-vol-panel {
+  position: absolute;
+  bottom: calc(100% + 8px); left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-vol-panel);
+  border: 1px solid var(--border-panel);
+  border-radius: 8px;
+  padding: 10px 0 8px;
+  width: 36px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  z-index: 20;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--tr);
+}
+.ep-vol-group:hover .ep-vol-panel,
+.ep-vol-group:focus-within .ep-vol-panel { opacity: 1; pointer-events: auto; }
+
+.ep-vol-pct {
+  font-family: var(--mono); font-size: 0.58rem; color: var(--txt-dim);
+  line-height: 1; -webkit-user-select: none; user-select: none;
+}
+
+.ep-vol-track {
+  position: relative; width: 4px; height: 76px;
+  background: var(--bg-track); border-radius: var(--r-pill); cursor: pointer;
+}
+.ep-vol-fill {
+  position: absolute; bottom: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(255,255,255,0.65);
+  border-radius: var(--r-pill); pointer-events: none;
+}
+.ep-vol-thumb {
+  position: absolute; left: 50%; bottom: 100%;
+  transform: translate(-50%, 50%);
+  width: 12px; height: 12px; background: #fff;
+  border-radius: 50%; pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+.ep-vol-tip {
+  position: absolute; right: calc(100% + 8px);
+  background: var(--bg-tooltip); color: var(--txt-white);
+  font-family: var(--mono); font-size: 0.6rem;
+  padding: 3px 6px; border-radius: 5px;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.1s ease;
+}
+.ep-vol-tip::after {
+  content: ''; position: absolute; top: 50%; left: 100%;
+  transform: translateY(-50%);
+  border: 4px solid transparent; border-left-color: var(--bg-tooltip);
+}
+.ep-vol-track:hover .ep-vol-tip { opacity: 1; }
+
+.ep-vol-input {
+  position: absolute; top: 50%; left: 50%;
+  width: 76px; height: 36px;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  opacity: 0; cursor: pointer; margin: 0;
+  -webkit-appearance: none; z-index: 5;
+}
+
+/* ── Speed ── */
+.ep-btn-speed {
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 500;
+  color: var(--txt-dim); letter-spacing: 0.04em;
+  height: 24px; padding: 0 0.45rem;
+  background: var(--bg-btn); border-radius: 4px; white-space: nowrap;
+}
+.ep-btn-speed:hover:not(:disabled) { color: var(--txt-white); }
+
+.ep-speed-wrap { position: relative; }
+
+.ep-speed-menu {
+  position: absolute; bottom: calc(100% + 6px); right: 0;
+  background: #111; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--r-btn); display: none; z-index: 200;
+  min-width: 68px; overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+}
+.ep-speed-menu.is-open { display: block; }
+
+.ep-speed-opt {
+  display: block; width: 100%; padding: 0.38rem 0.7rem;
+  background: transparent; border: none; color: rgba(255,255,255,0.5);
+  font-family: var(--mono); font-size: 0.68rem;
+  text-align: left; cursor: pointer; letter-spacing: 0.03em;
+  transition: background var(--tr), color var(--tr);
+}
+.ep-speed-opt:hover,
+.ep-speed-opt:focus-visible { background: var(--bg-btn-hover); color: #fff; outline: none; }
+.ep-speed-opt.is-active      { color: var(--green); font-weight: 600; }
+
+/* Spectrum icon button (decorative, desktop bar) */
+.ep-btn-spec     { width: 26px; height: 26px; border-radius: 4px; color: var(--txt-dim); }
+.ep-btn-spec svg { width: 16px; height: 16px; }
+
+/* ============================================================
+   DESKTOP PLAYER BAR
+   ============================================================ */
+.ep-dbar {
+  display: flex; align-items: center; gap: 0.45rem;
+  background: #111; border-radius: 8px;
+  padding: 0.5rem 0.8rem; width: 100%;
+}
+.ep-dbar .ep-btn-play     { width: 30px; height: 30px; }
+.ep-dbar .ep-btn-play svg { width: 15px; height: 15px; }
+.ep-dbar .ep-btn-skip     { width: 26px; height: 26px; }
+.ep-dbar .ep-btn-skip svg { width: 20px; height: 20px; }
+.ep-dbar .ep-prog-wrap    { flex: 1; min-width: 60px; }
+
+.ep-dtime {
+  font-family: var(--mono); font-size: 0.68rem; color: var(--txt-dim);
+  white-space: nowrap; background: transparent; border: none; cursor: pointer;
+  padding: 2px 3px; border-radius: 3px; letter-spacing: 0.02em;
+  line-height: 1; transition: color var(--tr);
+  -webkit-user-select: none; user-select: none;
+}
+.ep-dtime:hover         { color: var(--txt-white); }
+.ep-dtime:focus-visible { outline: 1px solid var(--purple); outline-offset: 2px; }
+
+.ep-dtime-sep { font-family: var(--mono); font-size: 0.68rem; color: var(--txt-dim); flex-shrink: 0; }
+
+/* ============================================================
+   ERROR  /  UTILITIES
+   ============================================================ */
+.ep-error {
+  display: flex; align-items: center; gap: 0.45rem;
+  padding: 0.6rem 0.75rem;
+  background: rgba(200,50,50,0.10); border: 1px solid rgba(200,50,50,0.28);
+  border-radius: var(--r-btn); color: #e07070;
+  font-family: var(--mono); font-size: 0.7rem;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* ============================================================
+   DESKTOP  >= 900px
+   ============================================================ */
+@media (min-width: 900px) {
+  .episode { display: flex; flex-direction: row; align-items: stretch; min-height: 300px; }
+  .ep-image-col {
+    width: 380px; min-height: 300px;
+    border-radius: var(--r-card) 0 0 var(--r-card);
+  }
+  /* Never show overlay controls or mobile play btn on desktop */
+  .ep-image-col .ep-controls { display: none !important; }
+  .ep-image-col .ep-mobplay  { display: none !important; }
+
+  .ep-desktop-slot { display: block; }
+  .ep-meta  { flex: 1; padding: 1.75rem 1.75rem 1.5rem; min-width: 0; }
+  .ep-title { font-size: 1.2rem; }
+}
+
+/* ============================================================
+   TABLET  600px-899px
+   ============================================================ */
+@media (min-width: 600px) and (max-width: 899px) {
+  .episode { display: flex; flex-direction: row; align-items: stretch; min-height: 240px; }
+  .ep-image-col { width: 280px; min-height: 240px; border-radius: var(--r-card) 0 0 var(--r-card); }
+
+  /* Controls always visible on tablet — override base display:none */
+  .ep-image-col .ep-controls { display: flex !important; }
+  .ep-image-col .ep-mobplay  { display: none  !important; }
+
+  .ep-desktop-slot { display: none; }
+  .ep-meta  { flex: 1; padding: 1.1rem 1.2rem 1.1rem 1rem; min-width: 0; }
+  .ep-title { font-size: 1rem; }
+
+  .ep-vol-panel { display: none !important; }
+}
+
+/* ============================================================
+   MOBILE  < 600px
+   ============================================================ */
+@media (max-width: 599px) {
+  .episode { display: flex; flex-direction: column; }
+  .ep-image-col {
+    width: 100%; height: 220px;   /* explicit px — absolute children require this */
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+  .ep-desktop-slot { display: none; }
+  .ep-meta  { padding: 1rem 1rem 1.25rem; }
+  .ep-title { font-size: 0.98rem; }
+  .ep-vol-panel { display: none !important; }
+}
+
+@media (max-width: 379px) { .ep-btn-speed { display: none; } }
